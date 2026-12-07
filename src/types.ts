@@ -22,3 +22,6 @@ export interface ImportSummary {
     updated: number;
     unchanged: number;
 }
+
+// 期間モード（month: 1日〜末日、credit: 開始日〜翌月の開始日前日）
+export type PeriodMode = 'month' | 'credit';

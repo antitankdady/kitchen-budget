@@ -1,7 +1,35 @@
 import { defineStore } from 'pinia';
-import type { Expense, Category, ImportMode, ImportSummary } from '../types';
+import type { Expense, Category, ImportMode, ImportSummary, PeriodMode } from '../types';
+import { CREDIT_START_DAY_MIN, CREDIT_START_DAY_MAX, DEFAULT_CREDIT_START_DAY } from '../constants';
+import { getCurrentPeriod } from '../composables/usePeriod';
 
 const STORAGE_KEY = 'food_expense_app_v1';
+// ブラウザごとの表示設定（支出データとは別に保存）
+const SETTINGS_KEY = 'kitchen_budget_settings_v1';
+
+interface ViewSettings {
+    periodMode: PeriodMode;
+    creditStartDay: number;
+}
+
+const isValidStartDay = (day: unknown): day is number =>
+    Number.isInteger(day) && (day as number) >= CREDIT_START_DAY_MIN && (day as number) <= CREDIT_START_DAY_MAX;
+
+// 表示設定を読み込む（不正な値は初期値にする）
+const loadViewSettings = (): ViewSettings => {
+    const settings: ViewSettings = { periodMode: 'month', creditStartDay: DEFAULT_CREDIT_START_DAY };
+    try {
+        const stored: unknown = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? 'null');
+        if (stored && typeof stored === 'object') {
+            const { periodMode, creditStartDay } = stored as Record<string, unknown>;
+            if (periodMode === 'month' || periodMode === 'credit') settings.periodMode = periodMode;
+            if (isValidStartDay(creditStartDay)) settings.creditStartDay = creditStartDay;
+        }
+    } catch (e) {
+        console.error('表示設定の読み込みに失敗しました', e);
+    }
+    return settings;
+};
 
 // a が b より新しく更新されているか
 const isNewer = (a: Expense, b: Expense): boolean => Date.parse(a.updatedAt) > Date.parse(b.updatedAt);
@@ -23,7 +51,9 @@ export const useExpenseStore = defineStore('expense', {
             startDate: '',
             endDate: '',
             category: 'all' as Category | 'all'
-        }
+        },
+        // 子コンポーネントの初期化より先に必要なため、生成時に読み込む
+        ...loadViewSettings(),
     }),
     getters: {
         filteredExpenses: (state): Expense[] => {
@@ -128,6 +158,28 @@ export const useExpenseStore = defineStore('expense', {
         },
         setFilter(startDate: string, endDate: string, category: Category | 'all') {
             this.filterState = { startDate, endDate, category };
+        },
+        saveViewSettings() {
+            const settings: ViewSettings = { periodMode: this.periodMode, creditStartDay: this.creditStartDay };
+            localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+        },
+        // 期間を現在のモードで今日を含む期間に設定し直す（カテゴリは維持）
+        resetPeriod() {
+            const { startDate, endDate } = getCurrentPeriod(this.periodMode, this.creditStartDay);
+            this.setFilter(startDate, endDate, this.filterState.category);
+        },
+        // 期間モードを切り替える
+        togglePeriodMode() {
+            this.periodMode = this.periodMode === 'month' ? 'credit' : 'month';
+            this.saveViewSettings();
+            this.resetPeriod();
+        },
+        // クレジット開始日を変更する
+        setCreditStartDay(day: number) {
+            if (!isValidStartDay(day)) return;
+            this.creditStartDay = day;
+            this.saveViewSettings();
+            if (this.periodMode === 'credit') this.resetPeriod();
         }
     }
 });

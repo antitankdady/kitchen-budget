@@ -41,7 +41,8 @@ npm run preview  # Preview build output
 
 - Tax calculation: +8%/+10% buttons compute tax-inclusive amount (floor). Mutually exclusive. Re-click toggles off. `taxRate` field prevents double-taxation on edit
 - Split calculation: `amount * (ratio / 100)` with ceiling
-- Filtering: By date range (default: current month) and category. Totals recalculate from filtered results
+- Filtering: By date range and category. Totals recalculate from filtered results
+- Period mode: Default date range is the period containing today, either `month` (1st to end of month) or `credit` (start day S to day S-1 of next month, S configurable 2-28, default 16). Toggled by one button on Home. Mode and S are saved per browser in localStorage key `kitchen_budget_settings_v1` (separate from expense data)
 - Sorting: Date descending, then createdAt descending for same date
 - CSV import/export (Settings view): Device-to-device data transfer via manual CSV files, no cloud sync. Export all data as UTF-8 with BOM. Import modes: merge (match by id, newer updatedAt wins, no deletions) or replace. Invalid rows are skipped and reported. See `.agent/general.md` 2.4 for details
 

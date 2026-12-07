@@ -3,6 +3,18 @@
     <h2>設定</h2>
 
     <div class="section">
+      <h3>期間の設定</h3>
+      <label for="credit-start-day">クレジット期間の開始日</label>
+      <select id="credit-start-day" v-model.number="creditStartDay">
+        <option v-for="day in startDayOptions" :key="day" :value="day">{{ day }}日</option>
+      </select>
+      <p class="note">
+        ホーム画面の期間ボタンを「{{ creditStartDay }}日〜{{ creditStartDay - 1 }}日」にすると、
+        {{ creditStartDay }}日〜翌月{{ creditStartDay - 1 }}日で表示します。この設定はブラウザごとに保存されます。
+      </p>
+    </div>
+
+    <div class="section">
       <h3>データの入出力（CSV）</h3>
       <p class="note">別の端末へデータを移すときは、CSVを出力して相手の端末で取り込んでください。</p>
 
@@ -63,11 +75,12 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { useExpenseStore } from '../stores/expenseStore';
 import { useExpenseCsv, type CsvRowError } from '../composables/useExpenseCsv';
 import type { ImportMode, ImportSummary } from '../types';
+import { CREDIT_START_DAY_MIN, CREDIT_START_DAY_MAX } from '../constants';
 
 // 結果に表示するスキップ行の最大数
 const MAX_ERROR_LINES = 20;
@@ -75,6 +88,16 @@ const MAX_ERROR_LINES = 20;
 const router = useRouter();
 const store = useExpenseStore();
 const { downloadCsv, readCsvFile } = useExpenseCsv();
+
+// クレジット期間の開始日の選択肢
+const startDayOptions = Array.from(
+  { length: CREDIT_START_DAY_MAX - CREDIT_START_DAY_MIN + 1 },
+  (_, i) => CREDIT_START_DAY_MIN + i
+);
+const creditStartDay = computed({
+  get: () => store.creditStartDay,
+  set: (day: number) => store.setCreditStartDay(day),
+});
 
 const fileInput = ref<HTMLInputElement | null>(null);
 const importMode = ref<ImportMode>('merge');

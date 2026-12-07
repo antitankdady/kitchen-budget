@@ -121,3 +121,11 @@ button.danger:hover {
     padding-left: 20px;
     color: var(--danger-color);
 }
+
+
+/* 期間の設定 */
+.settings label[for] {
+    display: block;
+    margin-bottom: 5px;
+    color: var(--text-sub);
+}

@@ -6,6 +6,9 @@
         <span>~</span>
         <input type="date" v-model="endDate">
       </div>
+      <button class="period-toggle" title="期間の区切り方を切り替え" @click="store.togglePeriodMode()">
+        {{ periodLabel }}
+      </button>
       <select v-model="selectedCategory" class="category-select">
         <option value="all">全カテゴリ</option>
         <option v-for="(label, key) in CATEGORIES" :key="key" :value="key">{{ label }}</option>
@@ -35,26 +38,17 @@ import { useRouter } from 'vue-router';
 import { useExpenseStore } from '../stores/expenseStore';
 import ExpenseItem from '../components/ExpenseItem.vue';
 import { CATEGORIES } from '../constants';
+import { getPeriodLabel } from '../composables/usePeriod';
 
 const router = useRouter();
 const store = useExpenseStore();
 
-// デフォルトで現在の月を選択
-const today = new Date();
-const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
-const lastDay = new Date(today.getFullYear(), today.getMonth() + 1, 0);
-
-// ローカル時間で YYYY-MM-DD 形式にフォーマットするヘルパー
-const formatDate = (date: Date) => date.toLocaleDateString('sv-SE');
-
-// Initialize store filter if empty
+// 未設定なら、保存されている期間モードで今日を含む期間を選択
 if (!store.filterState.startDate) {
-  store.setFilter(
-    formatDate(firstDay),
-    formatDate(lastDay),
-    'all'
-  );
+  store.resetPeriod();
 }
+
+const periodLabel = computed(() => getPeriodLabel(store.periodMode, store.creditStartDay));
 
 const filteredExpenses = computed(() => store.filteredExpenses);
 
